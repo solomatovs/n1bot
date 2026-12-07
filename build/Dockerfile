@@ -38,8 +38,8 @@ RUN mkdir -p /certs/etc/ssl /certs/usr/local/share /index/etc/uv
 RUN if [ -f /tmp/conf/ca-chain.crt ]; then \
         cp /tmp/conf/ca-chain.crt /usr/local/share/ca-certificates/ && update-ca-certificates; \
     fi
-RUN cp -a /etc/ssl/certs /certs/etc/ssl/ \
-    && cp -a /usr/local/share/ca-certificates /certs/usr/local/share/
+RUN cp -a --no-preserve=mode,ownership /etc/ssl/certs /certs/etc/ssl/ \
+    && cp -a --no-preserve=mode,ownership /usr/local/share/ca-certificates /certs/usr/local/share/
 
 RUN if [ -f /tmp/conf/pip.conf ]; then cp /tmp/conf/pip.conf /index/etc/pip.conf; fi
 RUN if [ -f /tmp/conf/uv.toml ]; then cp /tmp/conf/uv.toml /index/etc/uv/uv.toml; fi

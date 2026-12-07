@@ -454,17 +454,16 @@ html.dark body:has(#password) form input::placeholder {
 }
 
 /* =========================================================
-   AID — промежуточные сообщения ассистента
+   AID — промежуточные сообщения
    ========================================================= */
 
-.step[data-step-type]:not([data-step-type="user_message"]):not([data-step-type="assistant_message"]) {
-  opacity: 0.65 !important;
-  filter: blur(0.2px) !important;
+.step[data-intermediate="true"] {
+  opacity: 0.65;
+  filter: blur(0.1px);
 }
 
-/* AID — скрываем аватары промежуточных шагов */
+/* Скрываем аватар, сохраняя выравнивание */
 
-.step[data-step-type]:not([data-step-type="user_message"]):not([data-step-type="assistant_message"])
-.ai-message > span:first-child {
-  visibility: hidden !important;
+.step[data-intermediate="true"] .ai-message > span:first-child {
+  visibility: hidden;
 }

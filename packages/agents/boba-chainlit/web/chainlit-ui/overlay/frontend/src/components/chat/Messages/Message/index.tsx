@@ -47,6 +47,10 @@ const Message = memo(
     const contentRef = useRef<HTMLDivElement>(null);
     const isUserMessage = message.type === 'user_message';
     const isStep = !message.type.includes('message');
+    const isIntermediate =
+        !isUserMessage &&
+        (isStep || message.metadata?.intermediate === true);
+
     // Only keep tool calls if Chain of Thought is tool_call
     const toolCallSkip =
       isStep && cot === 'tool_call' && message.type !== 'tool';
@@ -88,7 +92,11 @@ const Message = memo(
 
     return (
       <>
-        <div data-step-type={message.type} className="step py-2">
+          <div
+              data-step-type={message.type}
+              data-intermediate={isIntermediate}
+              className="step py-2"
+          >
           <div
             className="flex flex-col"
             style={{

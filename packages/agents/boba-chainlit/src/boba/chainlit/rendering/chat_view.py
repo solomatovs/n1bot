@@ -694,6 +694,12 @@ class ChatView:
             self._turn.answer = self._open_answer(key)
 
         await self._batch.flush()
+
+        self._turn.answer.metadata = {
+            **(self._turn.answer.metadata or {}),
+            "intermediate": False,
+        }
+
         await self._turn.answer.send()
 
     async def rewrite_answer(self, content: str, key: str | None = None) -> None:
@@ -737,6 +743,12 @@ class ChatView:
             return
 
         await self._batch.flush()
+
+        message.metadata = {
+            **(message.metadata or {}),
+            "intermediate": True,
+        }
+
         await message.send()
         await self._pulse.resume()
 

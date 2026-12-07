@@ -59,3 +59,6 @@ packages/agents/boba-chainlit/assets/ui/
 
 # Локальные результаты сборки.
 /build/out/
+
+# Локальные модели и кеш
+/runtime/models/

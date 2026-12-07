@@ -159,7 +159,7 @@ logo_file_url = ""
 default_avatar_file_url = "/alexeyk500/boba-debug/public/aid-avatar.svg"
 
 # Avatar size in pixels (default: 20).
- avatar_size = 32
+ avatar_size = 28
 
 # Specify a custom build directory for the frontend.
 # This can be used to customize the frontend code.
