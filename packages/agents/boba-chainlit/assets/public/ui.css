@@ -452,3 +452,19 @@ html.dark body:has(#password) form input {
 html.dark body:has(#password) form input::placeholder {
   color: #99aec5;
 }
+
+/* =========================================================
+   AID — промежуточные сообщения ассистента
+   ========================================================= */
+
+.step[data-step-type]:not([data-step-type="user_message"]):not([data-step-type="assistant_message"]) {
+  opacity: 0.65 !important;
+  filter: blur(0.2px) !important;
+}
+
+/* AID — скрываем аватары промежуточных шагов */
+
+.step[data-step-type]:not([data-step-type="user_message"]):not([data-step-type="assistant_message"])
+.ai-message > span:first-child {
+  visibility: hidden !important;
+}
