@@ -7,9 +7,7 @@
 from __future__ import annotations
 
 import base64
-import os
 import secrets as std_secrets
-import shutil
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -43,6 +41,7 @@ from boba.krb.seal import SsoTickets
 from boba.messaging import MemoryMessageBus
 from boba.runtime.refresh import BusRefreshSignal
 from boba.sandbox.zygote import ZygoteRegistry
+from boba.stand.sandbox import needs_sandbox
 from boba.stand.site import Stand
 from boba.tool.connections.tools import ConnectionsToolConfig
 from boba.tool.pg.tools import PgToolConfig
@@ -55,34 +54,17 @@ from boba.toolrun.callvalues import CallContextValues
 from boba.toolrun.injected import InjectedConfig
 from boba.transport.http.connection import HttpConnection, NegotiateAuth, UrlScheme
 
-_REPO = Path(__file__).resolve().parents[4]
-_SANDBOX_STAGING = _REPO / "build" / "out" / "sandbox"
-_ROOTFS_IMAGE = _SANDBOX_STAGING / "plugins" / "boba-tool-shell" / "rootfs.ext4"
-_CGROUP_BASE = os.environ.get("BOBA_CGROUP_BASE", "/sys/fs/cgroup/boba")
-
 SCHEMA = "connections_e2e"
 ROLE = "analyst"
 THREAD = "44444444-4444-4444-4444-444444444444"
 PROFILE = "test"
 
 
-def _cgroup_delegated() -> bool:
-    base_ok = os.access(os.path.join(_CGROUP_BASE, "cgroup.procs"), os.W_OK)
-    root_ok = os.access("/sys/fs/cgroup/cgroup.procs", os.W_OK)
-    return base_ok and root_ok
-
-
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.anyio,
-    pytest.mark.skipif(
-        shutil.which("bwrap") is None or not _ROOTFS_IMAGE.exists(),
-        reason="нет bwrap или артефактов песочницы (собрать: make fetch sandbox)",
-    ),
-    pytest.mark.skipif(
-        not _cgroup_delegated(),
-        reason=f"cgroup base {_CGROUP_BASE} не делегирован пользователю",
-    ),
+    needs_sandbox,
+    pytest.mark.usefixtures("delegated_cgroup"),
 ]
 
 

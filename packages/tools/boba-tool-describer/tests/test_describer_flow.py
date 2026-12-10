@@ -13,11 +13,8 @@ describe_list_edges → удаление по id → ответ. Строки
 from __future__ import annotations
 
 import base64
-import os
 import secrets as std_secrets
-import shutil
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
-from pathlib import Path
 from typing import Any, ClassVar
 from uuid import UUID
 
@@ -55,6 +52,7 @@ from boba.db.postgres.connection import PostgresConfig
 from boba.runtime.config import AppLayers, ConfigLocator
 from boba.sandbox import ZygoteRegistry
 from boba.stand.refs import StandRefs
+from boba.stand.sandbox import needs_sandbox
 from boba.stand.site import Stand
 from boba.stand.tools import STREAM_CONFIG
 from boba.stand_core.context import use_context
@@ -70,30 +68,11 @@ from boba.toolkit.result import (
 )
 from boba.toolrun.stream_calls import StreamRuns
 
-_REPO = Path(__file__).resolve().parents[4]
-_SANDBOX_STAGING = _REPO / "build" / "out" / "sandbox"
-_ROOTFS_IMAGE = _SANDBOX_STAGING / "plugins" / "boba-tool-shell" / "rootfs.ext4"
-
-_CGROUP_BASE = os.environ.get("BOBA_CGROUP_BASE", "/sys/fs/cgroup/boba")
-
-
-def _cgroup_delegated() -> bool:
-    base_ok = os.access(os.path.join(_CGROUP_BASE, "cgroup.procs"), os.W_OK)
-    root_ok = os.access("/sys/fs/cgroup/cgroup.procs", os.W_OK)
-    return base_ok and root_ok
-
-
 pytestmark = [
     pytest.mark.integration,
     pytest.mark.anyio,
-    pytest.mark.skipif(
-        shutil.which("bwrap") is None or not _ROOTFS_IMAGE.exists(),
-        reason="нет bwrap или артефактов песочницы (собрать: make fetch sandbox)",
-    ),
-    pytest.mark.skipif(
-        not _cgroup_delegated(),
-        reason=f"cgroup base {_CGROUP_BASE} не делегирован пользователю",
-    ),
+    needs_sandbox,
+    pytest.mark.usefixtures("delegated_cgroup"),
 ]
 
 STAND = Stand.required()
@@ -583,7 +562,7 @@ def _script(expected: Expected) -> list[AIMessage]:
                     CallId.BAD_ARGS,
                     "describe_node",
                     kind="pg_table",
-                    address=orders,
+                    description="table without a location",
                 ),
             ],
         ),
@@ -831,7 +810,7 @@ async def test_agent_describes_schema_and_links(  # noqa: PLR0915 — один �
     assert expected.pg_table("payments") in bad_edge.message
 
     bad_args = replies.invalid(CallId.BAD_ARGS)
-    assert "description" in str(bad_args.content)
+    assert "address" in str(bad_args.content)
     assert "required" in str(bad_args.content).lower()
 
     # списки области: шесть узлов и три ребра со своими id

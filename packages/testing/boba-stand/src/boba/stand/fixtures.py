@@ -3,7 +3,9 @@
 Конфиг берётся как приложением: BOBA_CONFIG_PATH либо conf/config.toml в BOBA_BASE.
 """
 
+import os
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
 from omegaconf import DictConfig
@@ -12,6 +14,7 @@ from boba.config import bind
 from boba.db.postgres import AsyncPostgresPool
 from boba.db.postgres.connection import PostgresConfig
 from boba.runtime.config import ConfigLocator, RawConfig, RuntimeConfig
+from boba.sandbox import CgroupError, CgroupManager, GroupLimits
 from boba.stand.database import TestDatabase
 from boba.stand.site import StandLayers
 from boba.stand_core.context import call_context_cleared
@@ -22,6 +25,24 @@ __all__ = ["call_context_cleared"]
 @pytest.fixture(scope="session")
 def anyio_backend() -> str:
     return "asyncio"
+
+
+@pytest.fixture(scope="session")
+def delegated_cgroup() -> None:
+    """Проверяет миграцию дочернего процесса в делегированное поддерево стенда."""
+    base = os.environ.get("BOBA_CGROUP_BASE", "/sys/fs/cgroup/boba")
+    if not (Path(base) / "cgroup.procs").is_file():
+        pytest.skip(f"нет делегированной cgroup {base}")
+
+    manager = CgroupManager(base)
+    try:
+        leaf = manager.acquire(GroupLimits())
+        try:
+            manager.probe_migration(leaf)
+        finally:
+            manager.release(leaf)
+    except CgroupError as exc:
+        pytest.skip(f"миграция в cgroup {base} недоступна: {exc}")
 
 
 @pytest.fixture(scope="session")
