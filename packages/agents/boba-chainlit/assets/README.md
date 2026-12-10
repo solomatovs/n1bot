@@ -16,6 +16,11 @@ Dockerfile копирует набор в app_root образа. Отладоч�
 сюда приложение не должно: вложения сессий chainlit уходят в каталог
 `[chainlit].files_dir` (в данных приложения), а не в `.files` рядом с ассетами.
 
-VS Code и скрипт IDEA берут порт и префикс отладки из `[env].port` и
-`[env].url_prefix` в локальном `compose/conf/config.toml`. Для контейнеров
-эти значения задают `BOBA_PORT` и `BOBA_URL_PREFIX` в `compose/conf/boba.env`.
+F5, IDEA и Docker берут порт и префикс из `[env].port` и `[env].url_prefix`
+в `compose/conf/config.toml`. Переменные процесса `BOBA_PORT` и
+`BOBA_URL_PREFIX` переопределяют эти значения. Для контейнеров их можно
+задать в `compose/conf/boba.env`. Префикс из окружения команды
+`docker compose` имеет приоритет над значением из этого файла.
+
+Аватар ассистента AID лежит в `public/avatars/aid.svg`. Chainlit выбирает
+файл по имени автора и сам добавляет префикс к запросу аватара.

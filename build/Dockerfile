@@ -416,9 +416,6 @@ FROM ${GLIBC_IMAGE} AS runtime-base
 ARG PYTHON_VERSION=3.11
 ARG LIBSTDCXX_VERSION=6.0.25
 ARG BOBA_DIR=/app/boba
-ARG APP_PORT=8501
-ARG APP_PREFIX=/boba
-ARG HEALTH_PATH=/
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libssl1.1 libffi6 libsqlite3-0 libbz2-1.0                \
@@ -444,14 +441,9 @@ RUN sed -i "1s|^#!.*python3.*|#!${BOBA_DIR}/third/bin/python3|" ${BOBA_DIR}/app/
 RUN chmod -R go-w ${BOBA_DIR}/third ${BOBA_DIR}/sandbox
 
 WORKDIR /app
-ENV BOBA_DIR=${BOBA_DIR} BOBA_PORT=${APP_PORT} BOBA_URL_PREFIX=${APP_PREFIX} \
-    BOBA_HEALTH_PATH=${HEALTH_PATH} PYTHONHOME=${BOBA_DIR}/third PYTHONPATH=${BOBA_DIR}/app \
+ENV BOBA_DIR=${BOBA_DIR} PYTHONHOME=${BOBA_DIR}/third PYTHONPATH=${BOBA_DIR}/app \
     LD_LIBRARY_PATH=${BOBA_DIR}/third/lib \
     PATH=${BOBA_DIR}/app/bin:${BOBA_DIR}/third/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-
-# boba.env может переопределить порт и префикс HTTP-пробы.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
-    CMD python3 -c 'import os, urllib.request; e = os.environ; urllib.request.urlopen("http://127.0.0.1:" + e["BOBA_PORT"] + e["BOBA_URL_PREFIX"] + e["BOBA_HEALTH_PATH"], timeout=4).close()'
 
 ENTRYPOINT ["python3"]
 
@@ -483,4 +475,6 @@ COPY --from=workspace-image /out/workspace.ext4     ${BOBA_DIR}/sandbox/workspac
 
 EXPOSE 8501
 USER ${BOBA_UID}:${BOBA_GID}
+HEALTHCHECK --interval=30s --timeout=10s --start-period=90s --retries=3 \
+    CMD ["python3", "-m", "boba.chainlit.healthcheck", "--config", "/app/boba/conf/config.toml"]
 CMD ["-m", "boba.chainlit.main", "--config", "/app/boba/conf/config.toml"]

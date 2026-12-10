@@ -29,6 +29,8 @@ services:
       default:
         ipv4_address: ${BOBA_IP_ADDRESS}
     env_file: ./conf/boba.env
+    environment:
+      BOBA_URL_PREFIX:
     volumes:
       - ./conf:/app/boba/conf:ro
       - ./conf/krb/krb5.conf:/etc/krb5.conf:ro
@@ -47,6 +49,7 @@ services:
         ipv4_address: ${BOBA_IP_ADDRESS_2}
     env_file: ./conf/boba.env
     environment:
+      BOBA_URL_PREFIX:
       BOBA_INSTANCE_ID: ${BOBA_INSTANCE_ID_2}
     volumes:
       - ./conf:/app/boba/conf:ro

@@ -153,7 +153,6 @@ def _use_domain_error(app: FastAPI):
 
 def _use_chainlit_middleware(app: FastAPI, config: ChainlitExtendConfig):
     import boba.chainlit.infra.callback  # type: ignore # noqa: F401, PLC0415
-    from chainlit.config import config as cl_config  # noqa: PLC0415
     from chainlit.markdown import init_markdown  # noqa: PLC0415
     from chainlit.server import app as chainlit_app  # noqa: PLC0415
     from chainlit.server import sio  # noqa: PLC0415
@@ -161,13 +160,6 @@ def _use_chainlit_middleware(app: FastAPI, config: ChainlitExtendConfig):
     sio.eio.ping_interval = config.ping_interval
     sio.eio.ping_timeout = config.ping_timeout
     Payload.max_decode_packets = config.max_decode_packets
-
-    # Chainlit отдаёт URL аватара в JSON, где префикс приложения не подставляется.
-    avatar = cl_config.ui.default_avatar_file_url
-    if avatar and avatar.startswith("/public/"):
-        cl_config.ui.default_avatar_file_url = (
-            f"{config.url_prefix.rstrip('/')}{avatar}"
-        )
 
     # хендлеры chainlit зарегистрированы импортом chainlit.server выше
     SocketEvents.install()

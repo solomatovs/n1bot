@@ -37,6 +37,9 @@ def keep_environ() -> Iterator[None]:
 
 
 CONFIG = """
+[env]
+    url_prefix = "/boba"
+
 [app]
     chainlit = "${chainlit}"
 
@@ -50,7 +53,7 @@ CONFIG = """
 [chainlit]
     root        = "<root>"
     files_dir   = "<files_dir>"
-    url_prefix  = "/boba"
+    url_prefix  = "${env.url_prefix}"
 """
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
@@ -92,6 +95,7 @@ class TestExportEnv:
     def test_env_taken_from_config(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        monkeypatch.delenv("BOBA_URL_PREFIX", raising=False)
         monkeypatch.delenv(ChainlitEnv.APP_ROOT, raising=False)
         monkeypatch.delenv(ChainlitEnv.ROOT_PATH, raising=False)
         monkeypatch.delenv(ChainlitEnv.AUTH_SECRET, raising=False)
@@ -108,6 +112,14 @@ class TestExportEnv:
 
         assert os.environ[ChainlitEnv.COOKIE_NAME] == "boba_token"
         assert os.environ[ChainlitEnv.COOKIE_SAMESITE] == "strict"
+
+    @pytest.mark.parametrize("prefix", ["/team/chat", ""])
+    def test_boba_prefix_reaches_chainlit(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prefix: str
+    ) -> None:
+        monkeypatch.setenv("BOBA_URL_PREFIX", prefix)
+        AppEntry.export_env(self._config(tmp_path, str(tmp_path)))
+        assert os.environ[ChainlitEnv.ROOT_PATH] == prefix
 
     def test_relative_root_resolved(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

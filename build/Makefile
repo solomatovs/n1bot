@@ -15,10 +15,6 @@ DEPS_DIR        := $(SRC_DIR)/build/src
 
 APP             := chainlit
 APP_PACKAGES     = boba-chainlit $(PLUGIN_PACKAGES) boba-llm-http boba-llm-onnx[generation] boba-llm-fastembed
-APP_HEALTH      := /
-# порт и префикс по умолчанию в Docker-образе
-APP_PORT        := 8501
-APP_PREFIX      := /boba
 
 .DEFAULT_GOAL := help
 
@@ -215,8 +211,6 @@ DOCKER_ARGS      = --build-arg GLIBC_IMAGE=$(GLIBC_IMAGE)              \
 
 # аргументы стадий одного приложения
 APP_ARGS         = --build-arg APP_PACKAGES="$(APP_PACKAGES)"                      \
-    --build-arg APP_PORT="$(APP_PORT)" --build-arg APP_PREFIX="$(APP_PREFIX)" \
-    --build-arg HEALTH_PATH="$(APP_HEALTH)"                         \
     --build-arg SANDBOX_DEV_KRB="$(SANDBOX_DEV_KRB)"                \
     --build-arg BOBA_DIR="$(DEST_DIR)"
 
