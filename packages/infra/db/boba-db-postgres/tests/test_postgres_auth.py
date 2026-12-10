@@ -41,12 +41,15 @@ def workspace(tmp_path: Path) -> Iterator[None]:
 
 
 def _profile(auth: Any) -> PostgresConfig:
+    database = STAND.pg_database
+    if isinstance(auth, PasswordAuth) and STAND.pg_probe_database:
+        database = STAND.pg_probe_database
     return PostgresConfig.model_validate(
         {
             "host": STAND.pg_host,
             "hostaddr": STAND.pg_addr,
             "port": STAND.pg_port,
-            "dbname": STAND.pg_database,
+            "dbname": database,
             "sslmode": "disable",
             "connect_timeout": 10,
             "application_name": "boba-auth-test",

@@ -86,6 +86,9 @@ class Stand(BaseModel):
         default="", description="Роль postgres с паролем; пусто — тест пропускается."
     )
     pg_probe_password: SecretStr = SecretStr("")
+    pg_probe_database: str = Field(
+        default="", description="База стенда с парольной аутентификацией роли-пробника."
+    )
 
     ch_host: str
     ch_addr: str = Field(

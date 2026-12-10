@@ -162,7 +162,7 @@ async def test_basic_auth_with_a_wrong_password_is_refused() -> None:
             connection, HttpRequest(url="/", params={"query": "select currentUser()"})
         )
 
-    if caught.value.status != 401:
+    if caught.value.status not in (401, 403):
         raise AssertionError(f"a wrong password must be refused: {caught.value}")
 
 

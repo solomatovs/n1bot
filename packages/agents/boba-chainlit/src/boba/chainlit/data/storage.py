@@ -503,6 +503,7 @@ class ImageStorageClient(StorageClient):
         """Запускает лаунчер на одну операцию над образом."""
         require_fuse(self._config.binaries)
         await aiofiles.os.makedirs(os.path.dirname(image), exist_ok=True)
+        await aiofiles.os.makedirs(self._config.mount_dir, exist_ok=True)
         argv = build_chain_argv(
             images=[(image, ImageMountPoint.under(self._config.mount_dir, image))],
             template=self._workspace().template,
