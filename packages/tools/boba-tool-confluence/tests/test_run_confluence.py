@@ -11,6 +11,7 @@ import pytest
 
 from boba.config import bind
 from boba.tool.confluence.tools import (
+    ConfluenceHttp,
     ConfluenceToolsConfig,
     confluence_fetch,
     confluence_search,
@@ -23,8 +24,6 @@ pytestmark = [pytest.mark.run, pytest.mark.anyio]
 
 class RunArgs:
     """Аргументы прогона: правятся перед запуском."""
-
-    PAGE_ID: ClassVar[str] = "983136"
 
     QUERY: ClassVar[str] = "данные"
 
@@ -61,6 +60,10 @@ async def test_run_confluence_fetch(confluence_cfg: ConfluenceToolsConfig) -> No
     if body is None:
         raise AssertionError("body is not None")
 
-    content = (await body(page_id=RunArgs.PAGE_ID, cfg=confluence_cfg)).llm_view()
+    async with ConfluenceHttp(confluence_cfg) as http:
+        pages = await http.search_json("type = page", limit=1, start=0, expand="space")
+    assert pages["results"], "в настроенном Confluence нет доступных страниц"
+    page_id = pages["results"][0]["id"]
+    content = (await body(page_id=page_id, cfg=confluence_cfg)).llm_view()
 
     print(content[:500])
