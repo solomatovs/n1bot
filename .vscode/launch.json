@@ -3,6 +3,7 @@
     "configurations": [
         {
             "name": "Chainlit: debug",
+            "preLaunchTask": "Chainlit: workspace",
             "type": "debugpy",
             "request": "launch",
             "python": "${workspaceFolder}/.venv/bin/python",

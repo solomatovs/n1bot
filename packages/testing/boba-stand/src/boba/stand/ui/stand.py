@@ -298,21 +298,19 @@ class StandConfig:
         return env
 
     def _use_fake_llm(self, doc: MutableMapping[str, Any]) -> None:
-        """Провайдер стенда: fake llm процесса тестов вместо секций [llm] конфига."""
+        """Добавляет модель чата стенда, сохраняя провайдеры эмбеддингов."""
         doc["http"] = {"dump": {"enable": False}}
-        doc["llm"] = {
-            "fake": {
-                "kind": "openai",
-                "transport": "${http}",
-                "connection": {
-                    "scheme": "http",
-                    "host": StandUrl.HOST,
-                    "port": self.llm_port,
-                    "path": "/v1",
-                    "ssl_verify": False,
-                    "auth": {"method": "bearer", "token": "none"},
-                },
-            }
+        doc.setdefault("llm", {})["fake"] = {
+            "kind": "openai",
+            "transport": "${http}",
+            "connection": {
+                "scheme": "http",
+                "host": StandUrl.HOST,
+                "port": self.llm_port,
+                "path": "/v1",
+                "ssl_verify": False,
+                "auth": {"method": "bearer", "token": "none"},
+            },
         }
 
     def _use_test_profiles(self, doc: MutableMapping[str, Any]) -> None:

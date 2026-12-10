@@ -1,0 +1,12 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Chainlit: workspace",
+            "type": "process",
+            "command": "mkdir",
+            "args": ["-p", "${workspaceFolder}/compose/data/debug/workspace"],
+            "problemMatcher": []
+        }
+    ]
+}

@@ -4,6 +4,8 @@ x-runtime: &runtime
   image: boba-chainlit:${BOBA_TAG:-0.0.28.dev2}
   init: true
   user: "${BOBA_UID}:${BOBA_GID}"
+  # Родитель контейнера и делегированной cgroup сервиса boba-sandbox@chainlit.
+  cgroup_parent: boba-chainlit.slice
   devices:
     - /dev/fuse
   security_opt:
