@@ -29,6 +29,7 @@ from boba.connections.stored import (
     StoredRole,
 )
 from boba.db.clickhouse.connection import ClickHouseConfig
+from boba.db.clickhouse.payload import PayloadClickHouse
 from boba.db.clickhouse.snapshot import ChSourceKind
 from boba.db.postgres import AsyncPostgresPool, PgQuery, PgQueryBuilder
 from boba.db.postgres.connection.config import PostgresConfig
@@ -502,6 +503,18 @@ class StandDatabase:
             raise StandError(msg)
 
         return str(value)
+
+    async def has_clickhouse_table(self, table: str) -> bool:
+        """Проверяет доступность таблицы на ClickHouse, который выдан стенду."""
+        profile = bind(self._built, path="clickhouse", model=ClickHouseConfig)
+        database, name = table.split(".")
+        async with PayloadClickHouse.opened_config(profile) as client:
+            return bool(
+                await client.command(
+                    "exists table {db:Identifier}.{name:Identifier}",
+                    parameters={"db": database, "name": name},
+                )
+            )
 
     def seed_edm(self) -> EdmSource:
         """Выгрузка ЕДМ на первом demo-ClickHouse [ix_stand] и соединение edm к

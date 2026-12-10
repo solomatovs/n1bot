@@ -38,8 +38,6 @@ from boba.confluence.models import (
 )
 from boba.confluence.parsing import JsonNode
 from boba.confluence.rest import CflRestBuilder
-from boba.db.clickhouse.connection import ClickHouseConfig
-from boba.db.clickhouse.payload import PayloadClickHouse
 from boba.db.postgres.connection import PostgresConfig
 from boba.doc.config import DocConfig
 from boba.doc.document import DisabledOcr, DocumentHint, PageWindow
@@ -2134,17 +2132,6 @@ class TestClickHouseCatalogViews:
 
     MISSING: ClassVar[str] = "boba_ui_catalog_no_match"
 
-    @staticmethod
-    async def _available(profile: ClickHouseConfig, table: str) -> bool:
-        database, name = table.split(".")
-        async with PayloadClickHouse.opened_config(profile) as client:
-            return bool(
-                await client.command(
-                    "exists table {db:Identifier}.{name:Identifier}",
-                    parameters={"db": database, "name": name},
-                )
-            )
-
     @pytest.mark.parametrize(
         ("tool", "arguments", "table"),
         [
@@ -2174,14 +2161,13 @@ class TestClickHouseCatalogViews:
     def test_filtered_catalog(
         self,
         feed: ToolFeed,
-        raw_config: Any,
+        stand_db: StandDatabase,
         tool: str,
         arguments: dict[str, str],
         table: str,
     ) -> None:
-        profile = bind(raw_config, "clickhouse", ClickHouseConfig)
         expect = ToolExpect(patterns=["no rows"])
-        if not run_blocking(self._available(profile, table)):
+        if not run_blocking(stand_db.has_clickhouse_table(table)):
             expect = ToolExpect(
                 mark=StepMark.FAILED,
                 log_errors=True,
