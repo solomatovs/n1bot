@@ -19,7 +19,10 @@ Dockerfile копирует набор в app_root образа. Отладоч�
 F5, IDEA и Docker берут порт и префикс из `[env].port` и `[env].url_prefix`
 в `compose/conf/config.toml`. Переменные процесса `BOBA_PORT` и
 `BOBA_URL_PREFIX` переопределяют эти значения. Для контейнеров их можно
-задать в `compose/conf/boba.env`. Префикс из окружения команды
+задать в обычном локальном файле `compose/.env`. Docker Compose также
+читает из него настройки сети и реплик. При обновлении другой рабочей
+копии перенесите её прежний `compose/conf/boba.env` в `compose/.env`.
+Префикс из окружения команды
 `docker compose` имеет приоритет над значением из этого файла.
 
 Аватар ассистента AID лежит в `public/avatars/aid.svg`. Chainlit выбирает

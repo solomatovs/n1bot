@@ -28,7 +28,7 @@ services:
     networks:
       default:
         ipv4_address: ${BOBA_IP_ADDRESS}
-    env_file: ./conf/boba.env
+    env_file: ./.env
     environment:
       BOBA_URL_PREFIX:
     volumes:
@@ -47,7 +47,7 @@ services:
     networks:
       default:
         ipv4_address: ${BOBA_IP_ADDRESS_2}
-    env_file: ./conf/boba.env
+    env_file: ./.env
     environment:
       BOBA_URL_PREFIX:
       BOBA_INSTANCE_ID: ${BOBA_INSTANCE_ID_2}
