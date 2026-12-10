@@ -10,6 +10,8 @@ import json
 import os
 import signal
 import time
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 
 import pytest
@@ -234,6 +236,14 @@ class TestSingleReader:
 class TestResources:
     def test_no_fd_leak_across_calls(self, tmp_path: Path) -> None:
         """Дескрипторы после серии вызовов — как до неё: успех, отказ, отмена."""
+        # /proc/self/fd охватывает весь процесс, включая фоновые задачи других тестов.
+        with ProcessPoolExecutor(
+            max_workers=1, mp_context=get_context("spawn")
+        ) as pool:
+            pool.submit(self._check_descriptors, tmp_path).result()
+
+    @staticmethod
+    def _check_descriptors(tmp_path: Path) -> None:
         launcher = _launcher(tmp_path, timeout_sec=15.0)
 
         def one_ok() -> None:
@@ -261,7 +271,7 @@ class TestResources:
 
         one_ok()
 
-        # дескрипторы соседних тестов закрываются сборщиком: считать после него
+        # Одинаковое состояние сборщика до и после серии вызовов.
         gc.collect()
         before = _open_fds()
         for _ in range(3):
