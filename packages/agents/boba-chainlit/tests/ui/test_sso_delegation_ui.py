@@ -35,6 +35,7 @@ from boba.stand.ui.stand import (
     StandAuth,
     StandConfig,
     StandProcess,
+    StandUrl,
     free_port,
 )
 from boba.transport.http import (
@@ -271,7 +272,7 @@ def test_server_accepts_negotiate_and_keeps_the_delegated_ticket(
     """
     connection = HttpConnection(
         scheme=UrlScheme.HTTP,
-        host=STAND.krb_domain,
+        host=StandUrl.HOST,
         port=sso_stand.config.app_port,
         path=sso_stand.config.url_prefix,
         auth=NegotiateAuth(

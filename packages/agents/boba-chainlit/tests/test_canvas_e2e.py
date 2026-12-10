@@ -35,7 +35,8 @@ REPO = Path(__file__).resolve().parents[4]
 LAUNCHER = REPO / ".venv/bin/python"
 ENTRY = REPO / "packages/agents/boba-chainlit/src/boba/chainlit/main.py"
 PORT = int(os.environ.get("BOBA_E2E_PORT", "8601"))
-BASE = FakeUrl.loopback(PORT, "/boba-debug")
+PREFIX = "/boba-debug"
+BASE = FakeUrl.loopback(PORT, PREFIX)
 LOGIN = ("admin", "myPassdfd3")
 
 PNG = bytes.fromhex(
@@ -94,6 +95,7 @@ class E2eApp:
             # тест запускает собственный лончер конфигом стенда
             # nosemgrep: dangerous-subprocess-use-tainted-env-args
             [str(LAUNCHER), str(ENTRY), "--config", self._config],
+            env={**os.environ, "BOBA_PORT": str(PORT), "BOBA_URL_PREFIX": PREFIX},
             stdout=self._log.open("wb"),
             stderr=subprocess.STDOUT,
         )

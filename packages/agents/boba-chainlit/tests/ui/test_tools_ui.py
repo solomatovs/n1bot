@@ -2129,8 +2129,19 @@ class TestDescriberTools:
             )
             expect = ToolExpect(
                 patterns=[
-                    TablePattern.row("kind", "url", "action", "description"),
-                    TablePattern.row(kind, re.escape(address), "inserted", text),
+                    TablePattern.row(
+                        "name_ed",
+                        "description_ed",
+                        "abbreviation_ed",
+                        "source_ed",
+                        "kind",
+                        "url",
+                        "action",
+                        "description",
+                    ),
+                    TablePattern.row(
+                        "", text, "", "", kind, re.escape(address), "inserted", text
+                    ),
                 ],
                 dom=[text],
             )
@@ -2163,7 +2174,16 @@ class TestDescriberTools:
         call = ToolCall(tool="describe_list_nodes", arguments=RowWindowArgs.of())
         expect = ToolExpect(
             patterns=[
-                TablePattern.row("id", "kind", "url", "description"),
+                TablePattern.row(
+                    "id",
+                    "kind",
+                    "url",
+                    "description",
+                    "name_ed",
+                    "description_ed",
+                    "abbreviation_ed",
+                    "source_ed",
+                ),
                 r"^_rows 1-2; end of result_$",
             ],
             dom=["users", "user id"],

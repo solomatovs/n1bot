@@ -23,6 +23,7 @@ from typing import Any, ClassVar
 
 import httpx
 
+from boba.runtime.config import ConfigLocator
 from boba.stand.ui.toml_text import TomlText
 
 __all__ = [
@@ -54,6 +55,8 @@ class StandPaths(StrEnum):
     PACKAGES = "packages"
 
     def under(self, root: Path) -> Path:
+        if self is StandPaths.BASE_CONFIG and os.environ.get(ConfigLocator.CONFIG_ENV):
+            return ConfigLocator.path()
         return root / self.value
 
 
