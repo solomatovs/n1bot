@@ -29,6 +29,7 @@ class Selector(StrEnum):
     INPUT = "#chat-input"
     SUBMIT = "#chat-submit"
     STEP = "[data-step-type]"
+    STEP_TOGGLE = 'button[id^="step-"]'
     PROFILES = "#chat-profiles"
     PROFILE_ITEM = '[data-test^="select-item:"]'
 
@@ -179,7 +180,11 @@ class ChatPage:
 
     def expand_process(self) -> None:
         """Раскрывает контейнер процесса: вложенные шаги свёрнуты по умолчанию."""
-        self._expand(StepKind.RUN.value)
+        process = self.steps_of(StepKind.RUN.value).first
+        toggle = process.locator(Selector.STEP_TOGGLE.value).first
+        toggle.wait_for(state="attached", timeout=self.default_timeout_ms)
+        if toggle.get_attribute("data-state") != "open":
+            toggle.click()
 
     def expand_step(self, step_type: str) -> Locator:
         """Раскрывает вложенный шаг и отдаёт его локатор: вывод тоже свёрнут."""

@@ -369,14 +369,15 @@ class StandDatabase:
         """Подключение стенда к своей базе под именем name: копия профиля
         postgres или clickhouse стенда, выдана всем ролям стенда. Сеятели
         каталога заводят по подключению на источник."""
-        return run_blocking(self._add_connection(name, kind))
-
-    async def _add_connection(self, name: str, kind: str) -> UUID:
-        connections = bind(self._built, path="connections", model=ConnectionsConfig)
         connection: ConnectionBase = self._postgres
         if kind == ChSourceKind.CLICKHOUSE:
             connection = bind(self._built, path="clickhouse", model=ClickHouseConfig)
 
+        return run_blocking(self.grant_connection(name, connection))
+
+    async def grant_connection(self, name: str, connection: ConnectionBase) -> UUID:
+        """Добавляет подключение к каталогу и выдаёт его всем ролям стенда."""
+        connections = bind(self._built, path="connections", model=ConnectionsConfig)
         async with self._pool() as pool:
             store = ConnectionStore(connections, ConnectionTypes.discover(), pool)
             connection_id = await store.add(name, connection)

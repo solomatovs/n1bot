@@ -156,6 +156,12 @@ class TestToolStep:
         if "connection_list" not in step.inner_text():
             raise AssertionError(step.inner_text())
 
+        assert step.get_attribute("data-intermediate") == "true"
+        assert step.evaluate("node => getComputedStyle(node).opacity") == "0.65"
+        answer = chat.await_step(StepKind.ASSISTANT.value)
+        assert answer.get_attribute("data-intermediate") == "false"
+        assert answer.evaluate("node => getComputedStyle(node).opacity") == "1"
+
 
 class TestTurnOrder:
     """Порядок ленты: рассуждения раньше инструмента, инструмент раньше ответа."""

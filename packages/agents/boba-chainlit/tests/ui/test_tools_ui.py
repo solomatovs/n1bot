@@ -38,6 +38,9 @@ from boba.confluence.models import (
 )
 from boba.confluence.parsing import JsonNode
 from boba.confluence.rest import CflRestBuilder
+from boba.db.clickhouse.connection import ClickHouseConfig
+from boba.db.clickhouse.payload import PayloadClickHouse
+from boba.db.postgres.connection import PostgresConfig
 from boba.doc.config import DocConfig
 from boba.doc.document import DisabledOcr, DocumentHint, PageWindow
 from boba.doc.router import DocumentRouter
@@ -47,7 +50,7 @@ from boba.stand.ix_index import IxPage
 from boba.stand.site import Stand, StandLayers
 from boba.stand.stream_sinks import SinkSources, StreamSinks
 from boba.stand.ui.chat_page import ChatPage, StepKind
-from boba.stand.ui.database import StandDatabase, StandOracle
+from boba.stand.ui.database import StandDatabase, StandOracle, run_blocking
 from boba.stand.ui.fake_llm import FakePage, FakeRoute, ScenarioName
 from boba.stand.ui.socket_log import ChatEvent, StepField
 from boba.stand.ui.stand import (
@@ -75,6 +78,7 @@ from boba.toolkit.result import (
     SqlStatement,
     TableResult,
     ToolResult,
+    VisualResult,
 )
 from boba.transport.http import HttpxAuth
 from boba.transport.http.connection import HttpConnection
@@ -1925,8 +1929,8 @@ class DescribeCase:
 
         return ToolExpect(patterns=[TablePattern.cells("address", self.column)])
 
-    def call(self) -> ToolCall:
-        arguments = {"connection": "main", **self.arguments}
+    def call(self, connection: str = "main") -> ToolCall:
+        arguments = {"connection": connection, **self.arguments}
         if self.windowed:
             arguments.update(RowWindowArgs.of(limit=2))
 
@@ -2043,6 +2047,154 @@ class TestDescribeFamily:
     @staticmethod
     def _check(feed: ToolFeed, case: DescribeCase) -> None:
         feed.call(case.call(), case.expect())
+
+
+@pytest.fixture(scope="class")
+def greenplum_connection(
+    sandbox_stand: StandProcess, stand_db: StandDatabase, raw_config: Any
+) -> Iterator[str]:
+    for index, source in enumerate(raw_config.ix_stand.sources):
+        if source.name.lower().startswith(("gp", "greenplum")):
+            profile = bind(
+                raw_config, f"ix_stand.sources.{index}.postgres", PostgresConfig
+            )
+            name = "ui_greenplum"
+            run_blocking(stand_db.grant_connection(name, profile))
+            try:
+                yield name
+            finally:
+                stand_db.remove_connections(name)
+            return
+    pytest.skip("В ix_stand.sources нет источника Greenplum")
+
+
+class TestGreenplumTools:
+    TABLE: ClassVar[dict[str, str]] = {
+        "schema_name": "pg_catalog",
+        "table_name": "pg_class",
+    }
+    ROUTINE: ClassVar[dict[str, str]] = {
+        "schema_name": "pg_catalog",
+        "routine_name": "abs",
+    }
+    CASES: ClassVar[tuple[DescribeCase, ...]] = (
+        DescribeCase("gp_database_describe", {"db_name": "*"}, "name"),
+        DescribeCase("gp_schema_describe", {"schema_name": "pg_catalog"}, "database"),
+        DescribeCase("gp_table_describe", TABLE, "database"),
+        DescribeCase("gp_column_describe", TABLE, "database"),
+        DescribeCase("gp_constraints_describe", TABLE, ""),
+        DescribeCase("gp_indexes_describe", TABLE, "database"),
+        DescribeCase("gp_routines_describe", ROUTINE, "database"),
+        DescribeCase("gp_routine_arg_describe", ROUTINE, "database"),
+        DescribeCase(
+            "gp_sequences_describe",
+            {"schema_name": "pg_catalog", "sequence_name": "*"},
+            "",
+        ),
+        DescribeCase(
+            "gp_types_describe", {"schema_name": "pg_catalog", "type_name": "int4"}, ""
+        ),
+        DescribeCase("gp_distribution_describe", TABLE, "database"),
+    )
+
+    @pytest.mark.parametrize("case", CASES, ids=lambda case: case.tool)
+    def test_catalog(
+        self, feed: ToolFeed, case: DescribeCase, greenplum_connection: str
+    ) -> None:
+        feed.call(case.call(greenplum_connection), case.expect())
+
+    def test_address_and_query(self, feed: ToolFeed, greenplum_connection: str) -> None:
+        call = ToolCall(
+            tool="gp_address", arguments={"connection": greenplum_connection}
+        )
+        feed.call(
+            call,
+            ToolExpect(
+                patterns=[TablePattern.row(greenplum_connection, r"postgresql://\S+")]
+            ),
+        )
+        call = ToolCall(
+            tool="gp_query",
+            arguments={
+                "connection": greenplum_connection,
+                "sql": "select 1 as answer",
+                **RowWindowArgs.of(),
+            },
+            code="sql",
+            language="sql",
+        )
+        feed.call(
+            call,
+            ToolExpect(patterns=[TablePattern.row("answer"), TablePattern.row("1")]),
+        )
+
+
+class TestClickHouseCatalogViews:
+    """Каталоги зависят от версии ClickHouse и наличия витрин ЕДМ на стенде."""
+
+    MISSING: ClassVar[str] = "boba_ui_catalog_no_match"
+
+    @staticmethod
+    async def _available(profile: ClickHouseConfig, table: str) -> bool:
+        database, name = table.split(".")
+        async with PayloadClickHouse.opened_config(profile) as client:
+            return bool(
+                await client.command(
+                    "exists table {db:Identifier}.{name:Identifier}",
+                    parameters={"db": database, "name": name},
+                )
+            )
+
+    @pytest.mark.parametrize(
+        ("tool", "arguments", "table"),
+        [
+            (
+                "ch_constraints_describe",
+                {"database": MISSING, "table": MISSING},
+                "system.constraints",
+            ),
+            ("ch_sequences_describe", {"database": MISSING}, "system.sequences"),
+            (
+                "ch_edm_general_describe",
+                {"db_name": MISSING, "schema_name": MISSING, "table_name": MISSING},
+                "cmn_cds_test.dm_edm_describe",
+            ),
+            (
+                "ch_edm_table_describe",
+                {"database": MISSING, "table": MISSING, "system_name": MISSING},
+                "cmn_cds.dp_edm__com_dg_export_data__attribute_list_physical_current_versions",
+            ),
+            (
+                "ch_query_log_describe",
+                {"db_name": MISSING, "table_name": MISSING},
+                "system.query_log",
+            ),
+        ],
+    )
+    def test_filtered_catalog(
+        self,
+        feed: ToolFeed,
+        raw_config: Any,
+        tool: str,
+        arguments: dict[str, str],
+        table: str,
+    ) -> None:
+        profile = bind(raw_config, "clickhouse", ClickHouseConfig)
+        expect = ToolExpect(patterns=["no rows"])
+        if not run_blocking(self._available(profile, table)):
+            expect = ToolExpect(
+                mark=StepMark.FAILED,
+                log_errors=True,
+                patterns=[
+                    r"(?i)unknown table|unknown database|does not exist",
+                    re.escape(table.partition(".")[0]),
+                ],
+            )
+        call = ToolCall(
+            tool=tool,
+            arguments={"connection": "main", **arguments, **RowWindowArgs.of()},
+        )
+        feed.call(call, expect)
 
 
 class TestAddressTools:
@@ -2220,6 +2372,20 @@ class TestDescriberTools:
 
 class TestCanvasTools:
     """Тулы ленты без песочницы: диаграмма, панель, вложение файла в чат."""
+
+    def test_plotly_chart(self, feed: ToolFeed) -> None:
+        title = "Stand chart"
+        spec = {
+            "data": [{"type": "bar", "x": ["A"], "y": [2]}],
+            "layout": {"title": title},
+        }
+        call = ToolCall(
+            tool="visualize",
+            arguments={"spec": json.dumps(spec)},
+            code="spec",
+            language="json",
+        )
+        feed.call(call, ToolExpect.of(VisualResult.plotly(spec, title)))
 
     def test_diagram_save(self, saved_diagram: DiagramProbe) -> None:
         """Сам вызов проверен фикстурой: здесь важен путь сохранённого файла."""
