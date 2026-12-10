@@ -172,7 +172,7 @@ class TestTranscript:
             [
                 HumanMessage(content="нарисуй график", id="m1"),
                 AIMessage(
-                    content="",
+                    content="Сейчас нарисую",
                     id="m2",
                     tool_calls=[
                         {
@@ -211,8 +211,15 @@ class TestTranscript:
         if by_type["tool"][0].get("parentId") != by_type["run"][0].get("id"):
             raise AssertionError('by_type["tool"][0].get("parentId") == by_type["run"…')
         answers = [s.get("output") for s in by_type["assistant_message"]]
-        if answers != ["Final", "готово"]:
-            raise AssertionError('answers == ["Final", "готово"]')
+        if answers != ["Сейчас нарисую", "Final", "готово"]:
+            raise AssertionError(answers)
+        first, _, final = by_type["assistant_message"]
+        if first["metadata"]["intermediate"] is not True:
+            raise AssertionError(
+                "Текст перед вызовом инструмента должен быть промежуточным"
+            )
+        if final["metadata"]["intermediate"] is not False:
+            raise AssertionError("Последний ответ должен остаться видимым полностью")
         if not (all(s.get("parentId") is None for s in by_type["assistant_message"])):
             raise AssertionError('all(s.get("parentId") is None for s in by_type["ass…')
 

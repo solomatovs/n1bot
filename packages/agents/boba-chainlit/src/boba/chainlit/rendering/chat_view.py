@@ -655,7 +655,9 @@ class ChatView:
         await self._sink.put(step)
         return step
 
-    async def answer(self, text: str, key: str | None = None) -> Step:
+    async def answer(
+        self, text: str, key: str | None = None, *, intermediate: bool = False
+    ) -> Step:
         step = self._step(
             self._assistant_name,
             StepKind.ASSISTANT,
@@ -663,6 +665,7 @@ class ChatView:
             step_id=self.derive_id(self._thread_id, key, StepRole.ANSWER),
         )
         step.output = text
+        step.metadata = {"intermediate": intermediate}
         await self._sink.put(step)
         await self._pulse.bump()
         return step

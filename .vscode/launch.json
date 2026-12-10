@@ -1,0 +1,74 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Chainlit: debug",
+            "type": "debugpy",
+            "request": "launch",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "module": "boba.chainlit.main",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "--config",
+                "${workspaceFolder}/compose/conf/config.toml"
+            ],
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "subProcess": true,
+            "env": {
+                "PYTHONHOME": "",
+                "PYTHONPATH": "",
+                "PYTHONUNBUFFERED": "1",
+                "PATH": "${workspaceFolder}/.venv/bin:${env:PATH}",
+                "KRB5_CONFIG": "${workspaceFolder}/compose/conf/krb/krb5.conf",
+                "BOBA_BASE": "${workspaceFolder}/compose",
+                "BOBA_APP_ROOT": "${workspaceFolder}/packages/agents/boba-chainlit/assets",
+                "BOBA_DATA": "${workspaceFolder}/compose/data/debug",
+                "BOBA_MODELS": "${workspaceFolder}/build/out/models",
+                "BOBA_INSTANCE_ID": "dev",
+                "BOBA_MESSAGING": "local",
+                "BOBA_TOOL_LAUNCHER": "process"
+            }
+        },
+        {
+            "name": "Tool: debug",
+            "type": "debugpy",
+            "request": "launch",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "module": "boba.runtime.toolcli",
+            "cwd": "${workspaceFolder}",
+            "args": "${input:toolCall} --config \"${workspaceFolder}/compose/conf/config.toml\" --injected \"${workspaceFolder}/${input:toolInjected}\" --artifact",
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "subProcess": true,
+            "env": {
+                "PYTHONHOME": "",
+                "PYTHONPATH": "",
+                "PYTHONUNBUFFERED": "1",
+                "PATH": "${workspaceFolder}/.venv/bin:${env:PATH}",
+                "KRB5_CONFIG": "${workspaceFolder}/compose/conf/krb/krb5.conf",
+                "BOBA_BASE": "${workspaceFolder}/compose",
+                "BOBA_APP_ROOT": "${workspaceFolder}/packages/agents/boba-chainlit/assets",
+                "BOBA_DATA": "${workspaceFolder}/compose/data/debug",
+                "BOBA_MODELS": "${workspaceFolder}/build/out/models",
+                "BOBA_INSTANCE_ID": "dev",
+                "BOBA_MESSAGING": "local",
+                "BOBA_TOOL_LAUNCHER": "process"
+            }
+        }
+    ],
+    "inputs": [
+        {
+            "id": "toolCall",
+            "type": "promptString",
+            "description": "Модуль, имя инструмента и аргументы вызова",
+            "default": "boba.tool.pg.tools pg_query --sql \"select 1 as answer\" --offset 0 --limit 10"
+        },
+        {
+            "id": "toolInjected",
+            "type": "promptString",
+            "description": "JSON с подключением и injected-параметрами; путь от корня dev",
+            "default": ".vscode/injected/pg.json"
+        }
+    ]
+}

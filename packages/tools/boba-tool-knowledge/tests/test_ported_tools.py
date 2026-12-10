@@ -66,6 +66,19 @@ class TestPgTools:
         "pg_routine_arg_describe",
         "pg_sequences_describe",
         "pg_types_describe",
+        "gp_address",
+        "gp_query",
+        "gp_database_describe",
+        "gp_schema_describe",
+        "gp_table_describe",
+        "gp_column_describe",
+        "gp_constraints_describe",
+        "gp_indexes_describe",
+        "gp_routines_describe",
+        "gp_routine_arg_describe",
+        "gp_sequences_describe",
+        "gp_types_describe",
+        "gp_distribution_describe",
     ]
 
     def test_module_declares_the_toolset(self) -> None:

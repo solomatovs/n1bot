@@ -173,15 +173,17 @@ class BashCall(ToolCallBase):
 class TestDeclaredCallClass:
     def test_body_receives_the_model(self) -> None:
         @tool
-        def bash(call: BashCall, *, cfg: Annotated[Limits, Injected]) -> MarkdownResult:
+        def demo_bash(
+            call: BashCall, *, cfg: Annotated[Limits, Injected]
+        ) -> MarkdownResult:
             """Bash."""
             return MarkdownResult(text=f"{call.command}|{cfg.rows}")
 
-        kwargs = bash.packed_kwargs({"command": "ls", "cfg": Limits(rows=3)})
+        kwargs = demo_bash.packed_kwargs({"command": "ls", "cfg": Limits(rows=3)})
         assert isinstance(kwargs["call"], BashCall)
-        assert bash.func is not None
-        assert bash.func(**kwargs).text == "ls|3"
-        assert list(bash.args_schema.model_fields) == ["command", "stdin", "cfg"]
+        assert demo_bash.func is not None
+        assert demo_bash.func(**kwargs).text == "ls|3"
+        assert list(demo_bash.args_schema.model_fields) == ["command", "stdin", "cfg"]
 
     def test_custom_chat_view_survives_registration(self) -> None:
         @tool

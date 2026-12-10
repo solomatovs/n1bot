@@ -15,3 +15,7 @@ Dockerfile копирует набор в app_root образа. Отладоч�
 `make -C build web`, который кладёт результат в этот же каталог. Писать
 сюда приложение не должно: вложения сессий chainlit уходят в каталог
 `[chainlit].files_dir` (в данных приложения), а не в `.files` рядом с ассетами.
+
+VS Code и скрипт IDEA берут порт и префикс отладки из `[env].port` и
+`[env].url_prefix` в локальном `compose/conf/config.toml`. Для контейнеров
+эти значения задают `BOBA_PORT` и `BOBA_URL_PREFIX` в `compose/conf/boba.env`.

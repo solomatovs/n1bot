@@ -327,7 +327,9 @@ class ConversationTranscript:
             self._pending[call_id] = PendingCall.of(call)
 
         if text := self._text(message):
-            await self._view.answer(text, self._answer_key(key))
+            await self._view.answer(
+                text, self._answer_key(key), intermediate=bool(message.tool_calls)
+            )
 
     async def _tool(self, message: ToolMessage, key: str) -> None:
         call = self._pending.pop(message.tool_call_id, None)

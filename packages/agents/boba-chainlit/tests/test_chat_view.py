@@ -63,6 +63,8 @@ class TestAnswerOrder:
 
         await view.tool_started("diagram_save", {"name": "a.mmd"}, "call-1")
 
+        if (first.metadata or {}).get("intermediate") is not True:
+            raise AssertionError("Ожидался промежуточный ответ перед вызовом")
         if view.answer_message is not None:
             raise AssertionError("view.answer_message is None")
 
@@ -73,6 +75,9 @@ class TestAnswerOrder:
             raise AssertionError("second is not None")
         if second.id == first.id:
             raise AssertionError("second.id != first.id")
+        await view.close_answer(TURN)
+        if (second.metadata or {}).get("intermediate") is not False:
+            raise AssertionError("Ожидался финальный ответ после вызова")
 
     @pytest.mark.anyio
     async def test_answers_of_one_turn_have_distinct_ids(

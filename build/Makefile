@@ -289,6 +289,7 @@ version-set:
 	for path in paths: path.write_text(pins.sub(lambda m: m[1] + version, re.sub(r'^version = ".*"$$', 'version = "' + version + '"', path.read_text(), count=1, flags=re.M)))
 	print('Версия пакетов:', version)
 	PYCODE
+	sed -i -E 's/(image: boba-chainlit:\$$\{BOBA_TAG:-)[^}]+/\1$(VER)/' "$(SRC_DIR)/compose/docker-compose.yml"
 
 fetch: $(INPUTS)
 	@du -sh "$(DEPS_DIR)" "$(MODELS_DIR)" "$(dir $(UV_BIN))"

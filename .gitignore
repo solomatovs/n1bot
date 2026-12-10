@@ -2,6 +2,7 @@
 __pycache__
 .vscode/*
 !.vscode/settings.json
+!.vscode/launch.json
 *.pyc
 *.pyo
 *.pyd
